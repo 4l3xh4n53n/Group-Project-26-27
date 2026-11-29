@@ -10,10 +10,9 @@ Year 2 Cyber Security group project 26/27.
 The projects goal is to create a security measure by using an RFID reader paired with Biometry.
 
 # Security features
-- SHA-256
 - LUKS (Linux Unified Key Setup)
 - OpenSSH 10.6p2
-
+- SHA-256
 
 # Requirements
 ### Hardware:
