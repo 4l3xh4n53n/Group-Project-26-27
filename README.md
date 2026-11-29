@@ -16,23 +16,28 @@ The projects goal is to create a security measure by using an RFID reader paired
 
 
 # Requirements
-Hardware:
+### Hardware:
 - Pi5 (8gb) or similar 
 - Pi Camera
 - M5Stack Mini RFID Reader/Writer Unit
 
-Software
-- Debian 13 (Linux) 
+### Software:
+- Debian 13 (Linux)
+- Python 3 (Programming language) 
 
 # Links for items used
+
+Debian 13 - https://www.debian.org/download
+
+M5Stack Mini RFID Reader/Writer Unit - https://thepihut.com/products/rfid-sensor-unit
 
 Pi5 - https://thepihut.com/products/raspberry-pi-5
 
 Pi Camera - https://thepihut.com/collections/raspberry-pi-camera
 
-M5Stack Mini RFID Reader/Writer Unit - https://thepihut.com/products/rfid-sensor-unit
+Python 3 - https://www.python.org/downloads/
 
-Debian 7 - [https://www.debian.org/releases/wheezy/](https://www.debian.org/download)
+
 
 
 
