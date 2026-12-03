@@ -15,14 +15,20 @@ The projects goal is to create a security measure by using an RFID reader paired
 - SHA-256
 
 # Requirements
+
+Following requirements have been tested
+
 ### Hardware:
-- Pi5 (8gb) or similar 
+- Pi3
 - Pi Camera
 - M5Stack Mini RFID Reader/Writer Unit
+
+**Note: Both a Pi3 & Pi5 have been used in the creation of this project** 
 
 ### Software:
 - Debian 13 (Linux)
 - Python 3 (Programming language) 
+
 
 # Links for items used
 
@@ -30,47 +36,12 @@ Debian 13 - https://www.debian.org/download
 
 M5Stack Mini RFID Reader/Writer Unit - https://thepihut.com/products/rfid-sensor-unit
 
+Pi3- https://thepihut.com/products/raspberry-pi-3-model-b
+
+Pi4 - https://www.raspberrypi.com/products/raspberry-pi-4-model-b/
+
 Pi5 - https://thepihut.com/products/raspberry-pi-5
 
 Pi Camera - https://thepihut.com/collections/raspberry-pi-camera
 
 Python 3 - https://www.python.org/downloads/
-
-
-
-
-
----
-
-# Items other >>
-
-## Current Equipment:
-- Pi4 4GB
-- Pi3 2GB (x3)
-- Pi3 1GB 
-- Motion Sensor x6
-- Pi Camera
-- RFID Reader + 10 RFID Cards
-- Ribon connectors x80
-
-## Project Scope:
-- Scan RFID
-- Scan Biometrics
-- Store Data
-- Match Biometric to RFID 
-- Bio Unlocks RFID
-- LED Acceptance Signals (for testing)
-
-## Possible Biomtric Sources:
-- Face ID
-- Finger Scanner
-- Particular Testicular Detection (PTD)
-
-## SMART targets:
-- Scan RFID
-- Biometrics
-- Data Storage
-- Match Biometrics + RFID
-- LED Acceptance
-- Biometrics unlocks RFID
-- Biometrics = Face
