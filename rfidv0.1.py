@@ -7,9 +7,12 @@ dev_card = "0007431890" #This is the master card / dev card with permanant acces
 def authenticate(card):
 
     #Get the current date and time
-    time = datetime.now().strftime("%d/%m/%Y %H:%M:%S")
 
-    print("Date and time:", time)
+    date = datetime.now().strftime("%d/%m/%Y")
+    time = datetime.now().strftime("%H:%M:%S")
+
+    print("Date:", date)
+    print("Date:", time)
     print ("Card scanned:", card)
 
     # Approve or decline access
