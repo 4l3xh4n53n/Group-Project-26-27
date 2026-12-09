@@ -1,71 +1,113 @@
+import hashlib
 import sqlite3
+from pathlib import Path
 
-#connect to database/create it
-con = sqlite3.connect("rfid.db")
-cur = con.cursor()
-
-def create_DB():
-	try:
-		#create table
-		cur.execute("CREATE TABLE rfid(rfid_num TEXT PRIMARY KEY NOT NULL, image_hash TEXT, priv_lvl INTEGER)")
-		con.commit()
-		print("Database Created...")
-	except sqlite3.OperationalError:
-		print("Database Already Exists")
+DB_PATH = Path(__file__).with_name("rfid.db")
 
 
-def insert_DB():
-	loop_bool = True
-	while loop_bool == True:
-		#To be changed with RFID scan ONLY TO BE RUN WHEN UPDATING DB
-		input_data = input("Scan RFID card: ").strip()
-		if not input_data:
-			print("not an RFID")
-			return
-
-		#input into DB
-		try:
-			cur.execute("INSERT INTO rfid (rfid_num) VALUES (?)", (input_data,))
-			con.commit()
-			print("Inserted RFID: ", input_data)
-		except sqlite3.OperationalError:
-			print("Table not found")
-		except sqlite3.IntegrityError:
-	       		print("RFID is already in the database")
-
-		continuation = input("would you like to add another RFID Y/N")
-		if continuation.lower() == "y":
-			 loop_bool = True
-		else:
-			loop_bool = False
+def hash_rfid(value: str) -> str:
+   #Return a stable digest so the raw card number is never stored.
+    return hashlib.sha256(value.strip().encode("utf-8")).hexdigest()
 
 
-def view_DB():
-	try:
-		view = cur.execute("SELECT * FROM rfid")
-		database_Rows = view.fetchall()
-	except sqlite3.OperationalError:
-		print("Table not found")
-		return
+def create_DB(db_path: Path = DB_PATH) -> None:
+    with sqlite3.connect(db_path) as connection:
+        connection.execute(
+           	"""CREATE TABLE IF NOT EXISTS rfid (
+                   rfid_num TEXT PRIMARY KEY NOT NULL,
+                   image_hash TEXT,
+                   priv_lvl INTEGER
+               )"""
+        )
+        connection.execute(
+            """CREATE TABLE IF NOT EXISTS scan_log (
+                   scan_id INTEGER PRIMARY KEY,
+                   rfid TEXT NOT NULL,
+                   rfid_passFail INTEGER NOT NULL CHECK (rfid_passFail IN (0, 1)),
+                   face TEXT,
+                   face_passFail INTEGER CHECK (face_passFail IN (0, 1))
+               )"""
+        )
+    print("Database ready.")
 
-	if not database_Rows:
-		print("Database empty")
-	for database_Rows in database_Rows:
-		print(database_Rows)
+
+def insert_DB(db_path: Path = DB_PATH) -> None:
+    create_DB(db_path)
+    while True:
+        card_number = input("Scan RFID card: ").strip()
+        if not card_number.isdigit():
+            print("RFID must contain digits only.")
+            continue
+
+        privilege_text = input("Input privilege level of user: ").strip()
+        try:
+            privilege = int(privilege_text)
+            if privilege < 0:
+                raise ValueError
+        except ValueError:
+            print("Privilege level must be a non-negative whole number.")
+            continue
+
+        try:
+            with sqlite3.connect(db_path) as connection:
+                connection.execute(
+                    "INSERT INTO rfid (rfid_num, priv_lvl) VALUES (?, ?)",
+                    (hash_rfid(card_number), privilege),
+                )
+            print("RFID added.")
+        except sqlite3.IntegrityError:
+            print("RFID is already in the database.")
+
+        if input("Would you like to add another RFID? (Y/N): ").strip().lower() != "y":
+            break
 
 
-#Options
-DB_choice = input("Input C to create the database,\nInput I to insert into database,\nInput V to view the database:\n").lower()
-if DB_choice == "c":
-	print("Create database has been chosen (C)")
-	create_DB()
-elif DB_choice == "i":
-	print("Insert into database has been chosen (I)")
-	insert_DB()
-elif DB_choice == "v":
-	print("View database has been chosen (V)")
-	view_DB()
-else:
-	print("Invalid Input")
+def view_DB(db_path: Path = DB_PATH) -> None:
+    rows = ""
+    view_choice = input("Would you like to view rfids (R) or logs (L): ").strip().lower()
 
-con.close()
+    try:
+        if view_choice == "r":
+    	    with sqlite3.connect(db_path) as connection:
+                rows = connection.execute(
+                    "SELECT rfid_num, image_hash, priv_lvl FROM rfid"
+                ).fetchall()
+        elif view_choice == "l":
+	        with sqlite3.connect(db_path) as connection:
+	            rows = connection.execute(
+                    "SELECT rfid, rfid_passFail, face, face_passFail FROM scan_log"
+                ).fetchall()
+        else:
+ 	        print("Incorrect choice")
+
+    except sqlite3.OperationalError as error:
+        if "no such table" in str(error).lower():
+            print("Table not found. Create the database first.")
+            return
+        raise
+
+    if not rows:
+        print("Database empty")
+        return
+
+    for row in rows:
+        print(row)
+
+
+def main() -> None:
+    choice = input(
+        "Input C to create the database,\n"
+        "Input I to insert into database,\n"
+        "Input V to view the database:\n"
+    ).strip().lower()
+
+    actions = {"c": create_DB, "i": insert_DB, "v": view_DB}
+    action = actions.get(choice)
+    if action is None:
+        print("Invalid input")
+        return
+    action()
+
+
+if __name__ == "__main__":
+    main()
