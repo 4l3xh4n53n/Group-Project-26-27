@@ -51,6 +51,35 @@ def insert_DB(id: RFIDCard, db_path: Path = DB_PATH) -> None:
         raise e
 
 
+def edit_DB():
+    pass
+
+
+def remove_from_DB():
+    pass
+
+
+def get_rfid(db_path: Path = DB_PATH) -> list[tuple[Any, ...]]:
+    return get_database("rfid", db_path)
+
+
+def get_scan_log(db_path: Path = DB_PATH) -> list[tuple[Any, ...]]:
+    return get_database("scan_log", db_path)
+
+
+def get_rooms(db_path: Path = DB_PATH) -> list[tuple[Any, ...]]:
+    return get_database("rooms", db_path)
+
+
+def get_database(table, db_path: Path) -> list[tuple[Any, ...]]:
+    try:
+        with sqlite3.connect(db_path) as connection:
+                rows = connection.execute(f"SELECT * FROM {table}").fetchall()
+    except sqlite3.OperationalError as e:
+        raise e
+
+    return rows
+
 
 def get_DB(logs: bool, db_path: Path = DB_PATH) -> list[Any]:
     rows = ""
