@@ -29,6 +29,13 @@ def create_DB(db_path: Path = DB_PATH) -> None:
                    face_passFail INTEGER CHECK (face_passFail IN (0, 1))
                )"""
         )
+        connection.execute(
+            """CREATE TABLE IF NOT EXISTS rooms (
+                   room_no INTEGER PRIMARY KEY,
+                   room_name TEXT,
+                   students TEXT
+               )"""
+        )
 
 
 def insert_DB(id: RFIDCard, db_path: Path = DB_PATH) -> None:
