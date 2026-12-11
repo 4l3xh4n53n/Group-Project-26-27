@@ -8,7 +8,8 @@ class RFIDCard:
     """
     Represents a physical RFID card and its assigned access level.
     """
-    number : int
-    college_id : str
+    student_id : str
+    number : str
+    image_hash : str
     privilege : PrivilegeLevel
 
