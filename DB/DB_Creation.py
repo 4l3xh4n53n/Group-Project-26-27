@@ -15,52 +15,70 @@ DB_PATH = os.getenv("DB_PATH")
 def create_database(db_path: Path = DB_PATH) -> None:
     with sqlite3.connect(db_path) as connection:
         connection.execute(
-           	"""CREATE TABLE IF NOT EXISTS rfid (
-           	       student_id TEXT PRIMARY KEY NOT NULL,
-                   rfid_num TEXT,
-                   image_hash TEXT,
-                   priv_lvl INTEGER
-               )"""
+            """CREATE TABLE IF NOT EXISTS rfid (
+                student_id TEXT PRIMARY KEY NOT NULL,
+                rfid_num TEXT,
+                image_hash TEXT,
+                priv_lvl INTEGER
+            )"""
         )
         connection.execute(
             """CREATE TABLE IF NOT EXISTS scan_log (
-                   scan_attempt INTEGER PRIMARY KEY,
-                   room_no INTEGER, 
-                   rfid TEXT NOT NULL,
-                   rfid_pass_fail INTEGER NOT NULL CHECK (rfid_passFail IN (0, 1)),
-                   face TEXT,
-                   face_pass_fail INTEGER CHECK (face_passFail IN (0, 1))
+                scan_attempt INTEGER PRIMARY KEY,
+                room_no INTEGER, 
+                rfid TEXT NOT NULL,
+                rfid_pass_fail INTEGER NOT NULL CHECK (rfid_pass_fail IN (0, 1)),
+                face TEXT,
+                face_pass_fail INTEGER CHECK (face_pass_fail IN (0, 1))
                )"""
         )
         connection.execute(
             """CREATE TABLE IF NOT EXISTS rooms (
-                   room_no INTEGER PRIMARY KEY,
-                   room_name TEXT,
-                   students TEXT
+                room_no INTEGER PRIMARY KEY,
+                room_name TEXT,
+                students TEXT
                )"""
         )
 
 # Add data to the database
 
-def add_rfid(student_id : str, rfid_number : str, image_hash : str, privilege : PrivilegeLevel, db_path : Path = DB_PATH) -> None:
-    statement = "INSERT INTO rfid (student_id, rfid_num, image_hash, priv_lvl) VALUES (?, ?, ?, ?)"
-    parameters = (student_id, rfid_number, image_hash, privilege)
-    insert_database(statement, parameters, db_path)
+def add_rfid(student_id: str, rfid_number: str, image_hash: str, privilege: PrivilegeLevel, db_path: Path = DB_PATH) \
+        -> None:
+    insert_database("INSERT INTO rfid "
+                    "(student_id, "
+                    "rfid_num, "
+                    "image_hash, "
+                    "priv_lvl) "
+                    "VALUES (?, ?, ?, ?)",
+                    (student_id, rfid_number, image_hash, privilege),
+                    db_path)
 
 
-def add_log(room_no : int, rfid: str, rfid_pass_fail : bool, face_hash: str, face_pass_fail : bool, db_path : Path = DB_PATH) -> None:
-    statement = "INSERT INTO scan_log (room_no, rfid, rfid_pass_fail, face, face_pass_fail) VALUES (?, ?, ?, ?)"
-    parameters = (room_no, rfid, rfid_pass_fail, face_hash, face_pass_fail)
-    insert_database(statement, parameters, db_path)
+def add_log(room_no: int, rfid: str, rfid_pass_fail: bool, face_hash: str, face_pass_fail: bool,
+            db_path: Path = DB_PATH) -> None:
+
+    insert_database("INSERT INTO scan_log "
+                    "(room_no, "
+                    "rfid, "
+                    "rfid_pass_fail, "
+                    "face, "
+                    "face_pass_fail) "
+                    "VALUES (?, ?, ?, ?, ?)",
+                    (room_no, rfid, rfid_pass_fail, face_hash, face_pass_fail),
+                    db_path)
 
 
-def add_room(room_no : int, room_name : str, students : list[str], db_path : Path = DB_PATH) -> None:
-    statement = "INSERT INTO rooms (room_no, room_name, students) VALUES (?, ?, ?)"
-    parameters = (room_no, room_name, json.dumps(students))
-    insert_database(statement, parameters, db_path)
+def add_room(room_no: int, room_name: str, students: list[str], db_path: Path = DB_PATH) -> None:
+
+    insert_database("INSERT INTO rooms (room_no, "
+                    "room_name, "
+                    "students) "
+                    "VALUES (?, ?, ?)",
+                    (room_no, room_name, json.dumps(students)),
+                    db_path)
 
 
-def insert_database(statement : str, parameters : tuple , db_path: Path) -> None:
+def insert_database(statement: str, parameters: tuple , db_path: Path) -> None:
     create_database(db_path)
 
     try:
@@ -71,26 +89,28 @@ def insert_database(statement : str, parameters : tuple , db_path: Path) -> None
 
 # Edit data in the database
 
-def edit_rfid(student_id : str, rfid_number : str = None, image_hash : str = None,
-              privilege_level : PrivilegeLevel = None, db_path : Path = DB_PATH) -> None:
+def edit_rfid(student_id: str, rfid_number: str = None, image_hash: str = None,
+              privilege_level: PrivilegeLevel = None, db_path: Path = DB_PATH) -> None:
     edit_database(("UPDATE rfid SET "
                    "rfid_num = COALESCE(?, rfid_num), "
                    "image_hash = COALESCE(?, image_hash), "
                    "priv_lvl = COALESCE(?, priv_lvl) "
                    "WHERE student_id = ?"),
-                  (student_id, rfid_number, image_hash, privilege_level))
+                  (rfid_number, image_hash, privilege_level, student_id),
+                  db_path)
 
 
 
-def edit_room(room_no : int, room_name : str = None, students : list[str] = None, db_path : Path = DB_PATH):
+def edit_room(room_no: int, room_name: str = None, students: list[str] = None, db_path: Path = DB_PATH) -> None:
     edit_database(("UPDATE rooms SET "
                    "room_name = COALESCE(?, room_name), "
                    "students = COALESCE(?, students) "
                    "WHERE room_no = ?"),
-                  (room_no, room_name, json.dumps(students)))
+                  (room_name, json.dumps(students) if students is not None else None, room_no),
+                  db_path)
 
 
-def edit_database(statement : str, parameters : tuple, db_path : Path = DB_PATH):
+def edit_database(statement: str, parameters: tuple, db_path: Path = DB_PATH) -> None:
     with sqlite3.connect(db_path) as connection:
         connection.execute(statement, parameters)
 
