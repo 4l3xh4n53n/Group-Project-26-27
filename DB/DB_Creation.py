@@ -6,13 +6,13 @@ from typing import Any
 
 from dotenv import load_dotenv
 
-from Cards.RFID_Card import RFIDCard
+from Cards.PrivelegeLevel import PrivilegeLevel
 
 load_dotenv()
 DB_PATH = os.getenv("DB_PATH")
 
 
-def create_DB(db_path: Path = DB_PATH) -> None:
+def create_database(db_path: Path = DB_PATH) -> None:
     with sqlite3.connect(db_path) as connection:
         connection.execute(
            	"""CREATE TABLE IF NOT EXISTS rfid (
@@ -42,9 +42,9 @@ def create_DB(db_path: Path = DB_PATH) -> None:
 
 # Add data to the database
 
-def add_rfid(id: RFIDCard, db_path : Path = DB_PATH) -> None:
+def add_rfid(student_id : str, rfid_number : str, image_hash : str, privilege : PrivilegeLevel, db_path : Path = DB_PATH) -> None:
     statement = "INSERT INTO rfid (student_id, rfid_num, image_hash, priv_lvl) VALUES (?, ?, ?, ?)"
-    parameters = (id.student_id, id.number, id.image_hash, id.privilege)
+    parameters = (student_id, rfid_number, image_hash, privilege)
     insert_database(statement, parameters, db_path)
 
 
@@ -61,7 +61,7 @@ def add_room(room_no : int, room_name : str, students : list[str], db_path : Pat
 
 
 def insert_database(statement : str, parameters : tuple , db_path: Path) -> None:
-    create_DB(db_path)
+    create_database(db_path)
 
     try:
         with sqlite3.connect(db_path) as connection:
@@ -69,12 +69,33 @@ def insert_database(statement : str, parameters : tuple , db_path: Path) -> None
     except sqlite3.IntegrityError as e:
         raise e
 
+# Edit data in the database
 
-def edit_DB():
-    pass
+def edit_rfid(student_id : str, rfid_number : str = None, image_hash : str = None,
+              privilege_level : PrivilegeLevel = None, db_path : Path = DB_PATH) -> None:
+    edit_database(("UPDATE rfid SET "
+                   "rfid_num = COALESCE(?, rfid_num), "
+                   "image_hash = COALESCE(?, image_hash), "
+                   "priv_lvl = COALESCE(?, priv_lvl) "
+                   "WHERE student_id = ?"),
+                  (student_id, rfid_number, image_hash, privilege_level))
 
 
-def remove_from_DB():
+
+def edit_room(room_no : int, room_name : str = None, students : list[str] = None, db_path : Path = DB_PATH):
+    edit_database(("UPDATE rooms SET "
+                   "room_name = COALESCE(?, room_name), "
+                   "students = COALESCE(?, students) "
+                   "WHERE room_no = ?"),
+                  (room_no, room_name, json.dumps(students)))
+
+
+def edit_database(statement : str, parameters : tuple, db_path : Path = DB_PATH):
+    with sqlite3.connect(db_path) as connection:
+        connection.execute(statement, parameters)
+
+
+def remove_from_database():
     pass
 
 
@@ -97,7 +118,7 @@ def get_rooms(db_path: Path = DB_PATH) -> list[tuple[Any, ...]]:
     ]
 
 
-def get_database(table, db_path: Path) -> list[tuple[Any, ...]]:
+def get_database(table, db_path: Path = DB_PATH) -> list[tuple[Any, ...]]:
     try:
         with sqlite3.connect(db_path) as connection:
                 rows = connection.execute(f"SELECT * FROM {table}").fetchall()
