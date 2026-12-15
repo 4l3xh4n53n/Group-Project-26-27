@@ -1,3 +1,6 @@
+"""
+Handles all SQLite operations for persistent data storage.
+"""
 import json
 import os
 import sqlite3
@@ -13,6 +16,10 @@ DB_PATH = os.getenv("DB_PATH")
 
 
 def create_database(db_path: Path = DB_PATH) -> None:
+    """
+    Creates tables in the database for rfid, scan_log and rooms if they do not exist
+    :param db_path: Optional database path for testing
+    """
     with sqlite3.connect(db_path) as connection:
         connection.execute(
             """CREATE TABLE IF NOT EXISTS rfid (
@@ -44,53 +51,48 @@ def create_database(db_path: Path = DB_PATH) -> None:
 
 def add_rfid(student_id: str, rfid_number: str, image_hash: str, privilege: PrivilegeLevel, db_path: Path = DB_PATH) \
         -> None:
-    insert_database("INSERT INTO rfid "
+    """Inserts a new rfid card record into the database"""
+    execute_query("INSERT INTO rfid "
                     "(student_id, "
                     "rfid_num, "
                     "image_hash, "
                     "priv_lvl) "
                     "VALUES (?, ?, ?, ?)",
-                    (student_id, rfid_number, image_hash, privilege),
-                    db_path)
+                  (student_id, rfid_number, image_hash, privilege),
+                  db_path)
 
 
 def add_log(room_no: int, rfid: str, rfid_pass_fail: bool, face_hash: str, face_pass_fail: bool,
             db_path: Path = DB_PATH) -> None:
+    """Inserts a new log record into the database"""
 
-    insert_database("INSERT INTO scan_log "
+    execute_query("INSERT INTO scan_log "
                     "(room_no, "
                     "rfid, "
                     "rfid_pass_fail, "
                     "face, "
                     "face_pass_fail) "
                     "VALUES (?, ?, ?, ?, ?)",
-                    (room_no, rfid, rfid_pass_fail, face_hash, face_pass_fail),
-                    db_path)
+                  (room_no, rfid, rfid_pass_fail, face_hash, face_pass_fail),
+                  db_path)
 
 
 def add_room(room_no: int, room_name: str, students: list[str], db_path: Path = DB_PATH) -> None:
+    """Inserts new room information into the database"""
 
-    insert_database("INSERT INTO rooms (room_no, "
+    execute_query("INSERT INTO rooms (room_no, "
                     "room_name, "
                     "students) "
                     "VALUES (?, ?, ?)",
-                    (room_no, room_name, json.dumps(students)),
-                    db_path)
-
-
-def insert_database(statement: str, parameters: tuple , db_path: Path) -> None:
-
-    try:
-        with sqlite3.connect(db_path) as connection:
-            connection.execute(statement, parameters)
-    except sqlite3.IntegrityError as e:
-        raise e
+                  (room_no, room_name, json.dumps(students)),
+                  db_path)
 
 # Edit data in the database
 
 def edit_rfid(student_id: str, rfid_number: str = None, image_hash: str = None,
               privilege_level: PrivilegeLevel = None, db_path: Path = DB_PATH) -> None:
-    edit_database(("UPDATE rfid SET "
+    """Edits an RFID card record in the database. Values left as None keeps its existing value """
+    execute_query(("UPDATE rfid SET "
                    "rfid_num = COALESCE(?, rfid_num), "
                    "image_hash = COALESCE(?, image_hash), "
                    "priv_lvl = COALESCE(?, priv_lvl) "
@@ -101,47 +103,56 @@ def edit_rfid(student_id: str, rfid_number: str = None, image_hash: str = None,
 
 
 def edit_room(room_no: int, room_name: str = None, students: list[str] = None, db_path: Path = DB_PATH) -> None:
-    edit_database(("UPDATE rooms SET "
+    """Edits room information in the database. Values left as None keeps its existing value """
+    execute_query(("UPDATE rooms SET "
                    "room_name = COALESCE(?, room_name), "
                    "students = COALESCE(?, students) "
                    "WHERE room_no = ?"),
                   (room_name, json.dumps(students) if students is not None else None, room_no),
                   db_path)
 
-
-def edit_database(statement: str, parameters: tuple, db_path: Path = DB_PATH) -> None:
-    with sqlite3.connect(db_path) as connection:
-        connection.execute(statement, parameters)
-
 # Remove data from the database
 
 def remove_rfid(student_id: str, db_path: Path = DB_PATH) -> None:
+    """Delete the RFID record matching student_id."""
     remove_from_database("rfid", "student_id", student_id, db_path)
 
 
 def remove_log(scan_attempt: int, db_path: Path = DB_PATH) -> None:
+    """Delete the scan attempt record matching scan_attempt."""
     remove_from_database("scan_log", "scan_attempt", scan_attempt, db_path)
 
 
 def remove_room(room_no: int, db_path: Path = DB_PATH) -> None:
+    """Delete the room record matching the room number."""
     remove_from_database("rooms", "room_no", room_no, db_path)
 
 
-def remove_from_database(table: str, column: str, target: str, db_path: Path = DB_PATH):
-    with sqlite3.connect(db_path) as connection:
-        connection.execute(f"DELETE FROM {table} WHERE {column} = ?", (target,))
+def remove_from_database(table: str, column: str, target: str | int, db_path: Path = DB_PATH):
+    """
+    Constructs a query to remove a record and queries the database
+    :param table: Affected table
+    :param column: Column to match
+    :param target: Target to match
+    :param db_path: Optional for testing
+    """
+    query = f"DELETE FROM {table} WHERE {column} = ?"
+    execute_query(query, (target,), db_path)
 
 # Get data from the database
 
 def get_rfid(student_id: str = None, db_path: Path = DB_PATH) -> list[tuple[Any, ...]]:
+    """Return all RFID rows, or only the row matching student_id if provided."""
     return get_database("rfid", "student_id", student_id, db_path)
 
 
 def get_scan_log(db_path: Path = DB_PATH) -> list[tuple[Any, ...]]:
+    """Return all scan logs, or only the row matching scan_attempt if provided."""
     return get_database("scan_log", "", None, db_path)
 
 
 def get_rooms(room_no: int = None, db_path: Path = DB_PATH) -> list[tuple[Any, ...]]:
+    """Return all rooms, or only the row matching room_no if provided."""
     rooms = get_database("rooms", "room_no", room_no, db_path)
 
     return [(room_no, room_name,
@@ -151,13 +162,24 @@ def get_rooms(room_no: int = None, db_path: Path = DB_PATH) -> list[tuple[Any, .
 
 
 def get_database(table, condition_column: str, condition_parameter, db_path: Path = DB_PATH) -> list[tuple[Any, ...]]:
+    """
+    Gets information from a given table with optional filtering
+    :param table: Table to retrieve
+    :param condition_column: Column to filter
+    :param condition_parameter: Filtering criteria
+    :param db_path: Optional database path for testing
+    :return: list of rows (tuples)
+    """
     query = f"SELECT * FROM {table}"
     parameters = ()
     if condition_parameter is not None:
         query += f" WHERE {condition_column} = ?"
         parameters = (condition_parameter, )
-    with sqlite3.connect(db_path) as connection:
-        rows = connection.execute(query, parameters).fetchall()
+    return execute_query(query, parameters, db_path).fetchall()
 
-    return rows
+
+def execute_query(statement: str, parameters: tuple, db_path: Path = DB_PATH) -> sqlite3.Cursor:
+    """Executes a SQL query"""
+    with sqlite3.connect(db_path) as connection:
+        return connection.execute(statement, parameters)
 
