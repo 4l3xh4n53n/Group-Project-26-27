@@ -115,15 +115,15 @@ def edit_database(statement: str, parameters: tuple, db_path: Path = DB_PATH) ->
 
 # Remove data from the database
 
-def remove_rfid(student_id, db_path: Path = DB_PATH) -> None:
+def remove_rfid(student_id: str, db_path: Path = DB_PATH) -> None:
     remove_from_database("rfid", "student_id", student_id, db_path)
 
 
-def remove_log(scan_attempt, db_path: Path = DB_PATH) -> None:
+def remove_log(scan_attempt: int, db_path: Path = DB_PATH) -> None:
     remove_from_database("scan_log", "scan_attempt", scan_attempt, db_path)
 
 
-def remove_room(room_no, db_path: Path = DB_PATH) -> None:
+def remove_room(room_no: int, db_path: Path = DB_PATH) -> None:
     remove_from_database("rooms", "room_no", room_no, db_path)
 
 
@@ -133,16 +133,16 @@ def remove_from_database(table: str, column: str, target: str, db_path: Path = D
 
 # Get data from the database
 
-def get_rfid(db_path: Path = DB_PATH) -> list[tuple[Any, ...]]:
-    return get_database("rfid", db_path)
+def get_rfid(student_id: str = None, db_path: Path = DB_PATH) -> list[tuple[Any, ...]]:
+    return get_database("rfid", "student_id", student_id, db_path)
 
 
 def get_scan_log(db_path: Path = DB_PATH) -> list[tuple[Any, ...]]:
-    return get_database("scan_log", db_path)
+    return get_database("scan_log", "", None, db_path)
 
 
-def get_rooms(db_path: Path = DB_PATH) -> list[tuple[Any, ...]]:
-    rooms = get_database("rooms", db_path)
+def get_rooms(room_no: int = None, db_path: Path = DB_PATH) -> list[tuple[Any, ...]]:
+    rooms = get_database("rooms", "room_no", room_no, db_path)
 
     return [(room_no, room_name,
         json.loads(students) if students else [])
@@ -150,12 +150,14 @@ def get_rooms(db_path: Path = DB_PATH) -> list[tuple[Any, ...]]:
     ]
 
 
-def get_database(table, db_path: Path = DB_PATH) -> list[tuple[Any, ...]]:
-    try:
-        with sqlite3.connect(db_path) as connection:
-                rows = connection.execute(f"SELECT * FROM {table}").fetchall()
-    except sqlite3.OperationalError as e:
-        raise e
+def get_database(table, condition_column: str, condition_parameter, db_path: Path = DB_PATH) -> list[tuple[Any, ...]]:
+    query = f"SELECT * FROM {table}"
+    parameters = ()
+    if condition_parameter is not None:
+        query += f" WHERE {condition_column} = ?"
+        parameters = (condition_parameter, )
+    with sqlite3.connect(db_path) as connection:
+        rows = connection.execute(query, parameters).fetchall()
 
     return rows
 
