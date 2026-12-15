@@ -49,7 +49,7 @@ def create_database(db_path: Path = DB_PATH) -> None:
 
 # Add data to the database
 
-def add_rfid(student_id: str, rfid_number: str, image_hash: str, privilege: PrivilegeLevel, db_path: Path = DB_PATH) \
+def add_rfid(student_id: str, rfid_number: str, image_hash: str, privilege: int, db_path: Path = DB_PATH) \
         -> None:
     """Inserts a new rfid card record into the database"""
     execute_query("INSERT INTO rfid "
