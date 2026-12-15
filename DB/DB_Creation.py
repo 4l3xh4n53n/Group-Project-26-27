@@ -79,7 +79,6 @@ def add_room(room_no: int, room_name: str, students: list[str], db_path: Path = 
 
 
 def insert_database(statement: str, parameters: tuple , db_path: Path) -> None:
-    create_database(db_path)
 
     try:
         with sqlite3.connect(db_path) as connection:
@@ -114,10 +113,23 @@ def edit_database(statement: str, parameters: tuple, db_path: Path = DB_PATH) ->
     with sqlite3.connect(db_path) as connection:
         connection.execute(statement, parameters)
 
+# Remove data from the database
 
-def remove_from_database():
-    pass
+def remove_rfid(student_id, db_path: Path = DB_PATH) -> None:
+    remove_from_database("rfid", "student_id", student_id, db_path)
 
+
+def remove_log(scan_attempt, db_path: Path = DB_PATH) -> None:
+    remove_from_database("scan_log", "scan_attempt", scan_attempt, db_path)
+
+
+def remove_room(room_no, db_path: Path = DB_PATH) -> None:
+    remove_from_database("rooms", "room_no", room_no, db_path)
+
+
+def remove_from_database(table: str, column: str, target: str, db_path: Path = DB_PATH):
+    with sqlite3.connect(db_path) as connection:
+        connection.execute(f"DELETE FROM {table} WHERE {column} = ?", (target,))
 
 # Get data from the database
 
